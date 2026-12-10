@@ -26,28 +26,28 @@ jobs:
 
     steps:
       - name: Checkout the repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # 6.0.2
+        uses: actions/checkout@v6.0.2
 
       - name: Setup java
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # 5.2.0
+        uses: actions/setup-java@v5.2.0
         with:
           distribution: 'zulu'
           java-version: 17
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e # 6.1.0
+        uses: gradle/actions/setup-gradle@v6.1.0
 
       - name: Prepare zip for Github Release
         run: './gradlew -p recipes/guardrails/gradle-guard distZip -Pcashapp.gradle-guard-version=${{ needs.release_version.outputs.version }} -s'
 
       - name: Extract gradle-guard release notes
         id: release_notes
-        uses: ffurrer2/extract-release-notes@202313ec7461b6b9e401996714484690ab1ae105 # v3
+        uses: ffurrer2/extract-release-notes@v3.0.0
         with:
           changelog_file: recipes/guardrails/CHANGELOG.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2
+        uses: softprops/action-gh-release@v2.5.0
         with:
           tag_name: gradle-guard-v${{ needs.release_version.outputs.version }}
           name: gradle-guard-v${{ needs.release_version.outputs.version }}
