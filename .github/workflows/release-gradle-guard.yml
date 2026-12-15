@@ -36,6 +36,9 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.1.0
+        with:
+          # Release builds don't read the Gradle cache, so a poisoned cache entry can't reach a published artifact.
+          cache-disabled: true
 
       - name: Prepare zip for Github Release
         run: './gradlew -p recipes/guardrails/gradle-guard distZip -Pcashapp.gradle-guard-version=${{ needs.release_version.outputs.version }} -s'
