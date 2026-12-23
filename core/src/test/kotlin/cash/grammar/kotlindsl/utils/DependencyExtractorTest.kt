@@ -11,6 +11,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 
 internal class DependencyExtractorTest {
 
@@ -246,6 +247,91 @@ internal class DependencyExtractorTest {
         type = Type.PROJECT,
         fullText = "api(projects.redwoodLayoutWidget)",
       ),
+    )
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(
+    strings = [
+      "npm(\"foo\", libs.versions.foo.get())",
+      "npm(name = \"foo\", version = \"1.0\")",
+      "npm(version = \"1.0\", name = \"foo\")",
+      "npm(\"foo\", \"1.0\", generateExternals = true)",
+      "devNpm(\"foo\", libs.versions.foo.get())",
+      "optionalNpm(\"foo\", libs.versions.foo.get())",
+      "peerNpm(\"foo\", libs.versions.foo.get())",
+      "kotlin(\"foo\", libs.versions.foo.get())",
+      "custom(\"foo\", bar)",
+    ]
+  )
+  fun `uses the full expression as the identifier for unrecognized functions`(expression: String) {
+    // Given
+    val buildScript = """
+        kotlin {
+          sourceSets {
+            jsMain.dependencies {
+              api("g:a:v")
+              // comment
+              implementation($expression)
+              implementation(project(":foo"))
+            }
+          }
+        }
+    """.trimIndent()
+
+    // When
+    val scriptListener = listenerFor(buildScript)
+
+    // Then
+    assertThat(scriptListener.dependencyDeclarations).containsExactly(
+      DependencyDeclaration(
+        configuration = "api",
+        identifier = "\"g:a:v\"".asSimpleIdentifier()!!,
+        capability = Capability.DEFAULT,
+        type = Type.MODULE,
+        fullText = "api(\"g:a:v\")",
+      ),
+      DependencyDeclaration(
+        configuration = "implementation",
+        identifier = expression.replace(" ", "").asSimpleIdentifier()!!,
+        capability = Capability.DEFAULT,
+        type = Type.MODULE,
+        fullText = "implementation($expression)",
+        precedingComment = "// comment",
+      ),
+      DependencyDeclaration(
+        configuration = "implementation",
+        identifier = "\":foo\"".asSimpleIdentifier()!!,
+        capability = Capability.DEFAULT,
+        type = Type.PROJECT,
+        fullText = "implementation(project(\":foo\"))",
+      ),
+    )
+  }
+
+  @Test
+  fun `treats npm declarations without a configuration as statements`() {
+    // Given
+    val buildScript = """
+        kotlin {
+          sourceSets {
+            jsMain.dependencies {
+              api("g:a:v")
+              npm("foo", "1.0")
+              devNpm("bar", libs.versions.bar.get())
+            }
+          }
+        }
+    """.trimIndent()
+
+    // When
+    val scriptListener = listenerFor(buildScript)
+
+    // Then
+    assertThat(scriptListener.dependencyDeclarationsStatements).containsExactly("api(\"g:a:v\")")
+    assertThat(scriptListener.statements).containsExactly(
+      "npm(\"foo\", \"1.0\")",
+      "devNpm(\"bar\", libs.versions.bar.get())",
     )
   }
 
