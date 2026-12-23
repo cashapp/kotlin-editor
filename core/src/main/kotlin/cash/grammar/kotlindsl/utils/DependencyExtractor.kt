@@ -216,7 +216,7 @@ public class DependencyExtractor(
     }
 
     if (identifier == null && leaf is PostfixUnaryExpressionContext) {
-      identifier = leaf.findIdentifier()
+      identifier = leaf.findIdentifier() ?: leaf.text.asSimpleIdentifier()
     }
 
     val precedingComment = comments.getCommentsToLeft(declaration)
@@ -448,16 +448,11 @@ public class DependencyExtractor(
     if (firstKey == "path" || firstKey == null) {
       path = firstValue
       configuration = secondValue
-    } else {
-      require(firstKey == "configuration") {
-        "Expected 'configuration', was '$firstKey'."
-      }
-      require(secondKey == "path") {
-        "Expected 'path', was '$secondKey'."
-      }
-
+    } else if (firstKey == "configuration" && secondKey == "path") {
       path = secondValue
       configuration = firstValue
+    } else {
+      return null
     }
 
     return Identifier(
